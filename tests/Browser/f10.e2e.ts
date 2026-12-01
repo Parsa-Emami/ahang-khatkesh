@@ -1,3 +1,4 @@
+import { prepareSingleDevice, expectSingleDeviceControl } from "./single-device";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { contrast } from "../../scripts/visual-contrast.mjs";
@@ -14,6 +15,7 @@ async function preferences(page: Page, value: Record<string, string>) {
     expect(response.status()).toBe(200);
 }
 async function login(page: Page, device: string) {
+    await prepareSingleDevice(page, device);
     await page.goto("/");
     await page
         .getByLabel("ایمیل", { exact: true })
@@ -33,6 +35,7 @@ async function login(page: Page, device: string) {
     });
     await page.reload();
     await expect(page.locator(".featured")).toBeVisible();
+    await expectSingleDeviceControl(page, device);
 }
 async function capture(page: Page, info: TestInfo, name: string) {
     await mkdir("reports/f10-visual", { recursive: true });

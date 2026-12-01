@@ -1,5 +1,7 @@
+import { prepareSingleDevice, expectSingleDeviceControl } from "./single-device";
 import { expect, test, type Page } from "@playwright/test";
 async function login(page: Page, device: string, owner = false) {
+    await prepareSingleDevice(page, device);
     await page.goto("/");
     await page
         .getByLabel("ایمیل", { exact: true })
@@ -24,6 +26,7 @@ async function login(page: Page, device: string, owner = false) {
     await expect(
         page.getByRole("button", { name: "نمایش صف پخش", exact: true }),
     ).toBeVisible();
+    await expectSingleDeviceControl(page, device);
 }
 async function openSettings(page: Page) {
     const quick = page

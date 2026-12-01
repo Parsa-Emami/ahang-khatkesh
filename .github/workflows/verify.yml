@@ -127,6 +127,17 @@ jobs:
         env:
           AHANG_BROWSER_CHANNEL: chrome
           AHANG_BROWSER_WEBGL: '1'
+      - name: Retain failed synthetic browser evidence
+        if: failure() && matrix.database == 'sqlite'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-browser-regression-evidence
+          path: |
+            test-results/**/test-failed-*.png
+            test-results/**/error-context.md
+            reports/browser.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Record tested source and suites
         run: node scripts/collect-verification.mjs
         env:
