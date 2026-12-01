@@ -1,5 +1,10 @@
+import {
+    prepareSingleDevice,
+    expectSingleDeviceControl,
+} from "./single-device";
 import { expect, test, type Page } from "@playwright/test";
 async function login(page: Page, device: string, owner = false, recovery = 1) {
+    await prepareSingleDevice(page, device);
     await page.goto("/");
     await page
         .getByLabel("ایمیل", { exact: true })
@@ -26,6 +31,7 @@ async function login(page: Page, device: string, owner = false, recovery = 1) {
     await expect(
         page.getByRole("button", { name: "نمایش صف پخش", exact: true }),
     ).toBeVisible({ timeout: 15000 });
+    await expectSingleDeviceControl(page, device);
 }
 async function sessionHeaders(page: Page) {
     const { data } = await (await page.request.get("/api/v1/session")).json();
