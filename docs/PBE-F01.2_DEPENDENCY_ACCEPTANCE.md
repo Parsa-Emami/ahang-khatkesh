@@ -1,0 +1,3 @@
+# PBE-F01.2 security candidate
+
+Main run 45772061598 still fails Composer audit. Existing PR 14 contains the real resolver-produced Composer lockfile (Laravel 13.44.1, Symfony 8.1.12, WebAuthn 5.3.17). Its latest rerun 45777829097 attempt 2 passed Composer audit, but SQLite failed offline OSV npm advisory scanning. Earlier browser regression also failed. Do not merge until actual advisory results and both complete database/browser acceptance runs pass. The new audit logs package/advisory IDs and retains JSON without relaxing scanner exit status. No dependency version is guessed and no advisory is suppressed.
