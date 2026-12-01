@@ -1,4 +1,7 @@
-import { prepareSingleDevice, expectSingleDeviceControl } from "./single-device";
+import {
+    prepareSingleDevice,
+    expectSingleDeviceControl,
+} from "./single-device";
 import { expect, test, type Page } from "@playwright/test";
 async function login(page: Page, device: string, owner = false) {
     await prepareSingleDevice(page, device);

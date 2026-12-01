@@ -1,4 +1,7 @@
-import { prepareSingleDevice, expectSingleDeviceControl } from "./single-device";
+import {
+    prepareSingleDevice,
+    expectSingleDeviceControl,
+} from "./single-device";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { contrast } from "../../scripts/visual-contrast.mjs";
