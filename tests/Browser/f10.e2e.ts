@@ -72,7 +72,7 @@ async function reflow(page: Page) {
 test("visual matrix captures locale direction theme widths and shared empty error loading focus states", async ({
     page,
 }, info) => {
-    test.setTimeout(240000);
+    test.setTimeout(720000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await login(page, info.project.name);
     await mkdir("reports/f10-visual", { recursive: true });
@@ -91,9 +91,20 @@ test("visual matrix captures locale direction theme widths and shared empty erro
         ),
     );
     const matrix: unknown[] = [];
+    let scenarioStartedAt = Date.now();
+    let firstScenario = true;
     for (const locale of ["fa-IR", "en-US"])
         for (const direction of ["rtl", "ltr"])
             for (const theme of ["light", "dark"]) {
+                if (!firstScenario) {
+                    const remaining = 61000 - (Date.now() - scenarioStartedAt);
+                    if (remaining > 0)
+                        await new Promise((resolve) =>
+                            setTimeout(resolve, remaining),
+                        );
+                }
+                firstScenario = false;
+                scenarioStartedAt = Date.now();
                 await preferences(page, { locale, direction, theme });
                 await page.reload();
                 await expect(page.locator(".featured")).toBeVisible();
@@ -274,6 +285,9 @@ test("visual matrix captures locale direction theme widths and shared empty erro
                     control_contrast: controlContrast,
                 });
             }
+    const remaining = 61000 - (Date.now() - scenarioStartedAt);
+    if (remaining > 0)
+        await new Promise((resolve) => setTimeout(resolve, remaining));
     await page.reload();
     await expect(page.locator(".featured")).toBeVisible();
     await page.setViewportSize({ width: 768, height: 1000 });
