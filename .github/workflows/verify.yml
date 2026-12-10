@@ -54,7 +54,7 @@ jobs:
           extensions: mbstring, xml, curl, fileinfo, pdo_sqlite, pdo_mysql, pcntl, posix
           coverage: none
           tools: composer:v2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
           cache: npm
