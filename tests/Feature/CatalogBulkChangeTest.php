@@ -129,6 +129,7 @@ class CatalogBulkChangeTest extends TestCase
         $track->update(['primary_release_id' => $releaseId]);
         $issues = $this->getJson('/api/v1/admin/catalog-health')->assertOk()->json('data.issues');
         $this->assertTrue(collect($issues)->contains(fn ($issue) => $issue['code'] === 'broken_primary_release' && $issue['track_id'] === $track->id));
+        $this->assertTrue(collect($issues)->contains(fn ($issue) => $issue['code'] === 'missing_media_file' && $issue['track_id'] === $track->id));
         $preview = $this->postJson('/api/v1/admin/catalog-batches', [
             'kind' => 'repair',
             'changes' => [['track_id' => $track->id, 'revision' => (int) $track->fresh()->catalog_revision, 'action' => 'clear_primary_release']],
@@ -142,12 +143,21 @@ class CatalogBulkChangeTest extends TestCase
 
     public function test_non_owner_cannot_preview_or_commit_bulk_changes(): void
     {
-        $listener = User::factory()->create(['role' => UserRole::Listener]);
-        $track = Track::factory()->create();
-        $this->actingAs($listener)->withSession(['auth.password_confirmed_at' => now()->timestamp, 'auth.mfa_confirmed_at' => now()->timestamp, 'auth.mfa_authenticated' => true]);
-        $this->postJson('/api/v1/admin/catalog-batches', [
+        $this->owner();
+        $track = Track::factory()->create(['title' => 'عنوان اصلی']);
+        $change = [
             'kind' => 'track_metadata',
             'changes' => [['track_id' => $track->id, 'revision' => 0, 'title' => 'ممنوع']],
-        ])->assertForbidden();
+        ];
+        $preview = $this->postJson('/api/v1/admin/catalog-batches', $change)->assertCreated()->json('data');
+
+        $listener = User::factory()->create(['role' => UserRole::Listener]);
+        $this->actingAs($listener)->withSession(['auth.password_confirmed_at' => now()->timestamp, 'auth.mfa_confirmed_at' => now()->timestamp, 'auth.mfa_authenticated' => true]);
+        $this->postJson('/api/v1/admin/catalog-batches', $change)->assertForbidden();
+        $this->postJson('/api/v1/admin/catalog-batches/'.$preview['id'].'/commit', ['plan_hash' => $preview['plan_hash']])->assertForbidden();
+
+        $this->assertDatabaseHas('tracks', ['id' => $track->id, 'title' => 'عنوان اصلی', 'catalog_revision' => 0]);
+        $this->assertDatabaseHas('catalog_change_batches', ['id' => $preview['id'], 'status' => 'previewed', 'committed_at' => null]);
+        $this->assertDatabaseMissing('audit_events', ['action' => 'catalog.batch_committed', 'subject_id' => $preview['id']]);
     }
 }
