@@ -1,3 +1,7 @@
+import {
+    prepareSingleDevice,
+    expectSingleDeviceControl,
+} from "./single-device";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { contrast } from "../../scripts/visual-contrast.mjs";
@@ -14,6 +18,7 @@ async function preferences(page: Page, value: Record<string, string>) {
     expect(response.status()).toBe(200);
 }
 async function login(page: Page, device: string) {
+    await prepareSingleDevice(page, device);
     await page.goto("/");
     await page
         .getByLabel("ایمیل", { exact: true })
@@ -33,6 +38,7 @@ async function login(page: Page, device: string) {
     });
     await page.reload();
     await expect(page.locator(".featured")).toBeVisible();
+    await expectSingleDeviceControl(page, device);
 }
 async function capture(page: Page, info: TestInfo, name: string) {
     await mkdir("reports/f10-visual", { recursive: true });
@@ -66,7 +72,7 @@ async function reflow(page: Page) {
 test("visual matrix captures locale direction theme widths and shared empty error loading focus states", async ({
     page,
 }, info) => {
-    test.setTimeout(240000);
+    test.setTimeout(720000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await login(page, info.project.name);
     await mkdir("reports/f10-visual", { recursive: true });
@@ -85,9 +91,20 @@ test("visual matrix captures locale direction theme widths and shared empty erro
         ),
     );
     const matrix: unknown[] = [];
+    let scenarioStartedAt = Date.now();
+    let firstScenario = true;
     for (const locale of ["fa-IR", "en-US"])
         for (const direction of ["rtl", "ltr"])
             for (const theme of ["light", "dark"]) {
+                if (!firstScenario) {
+                    const remaining = 61000 - (Date.now() - scenarioStartedAt);
+                    if (remaining > 0)
+                        await new Promise((resolve) =>
+                            setTimeout(resolve, remaining),
+                        );
+                }
+                firstScenario = false;
+                scenarioStartedAt = Date.now();
                 await preferences(page, { locale, direction, theme });
                 await page.reload();
                 await expect(page.locator(".featured")).toBeVisible();
@@ -268,6 +285,9 @@ test("visual matrix captures locale direction theme widths and shared empty erro
                     control_contrast: controlContrast,
                 });
             }
+    const remaining = 61000 - (Date.now() - scenarioStartedAt);
+    if (remaining > 0)
+        await new Promise((resolve) => setTimeout(resolve, remaining));
     await page.reload();
     await expect(page.locator(".featured")).toBeVisible();
     await page.setViewportSize({ width: 768, height: 1000 });
